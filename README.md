@@ -1,4 +1,4 @@
-# CPU SICV · RV32I processor
+# RISC_V · RV32I processor
 
 **This CPU is unfinished.** The project contains SystemVerilog building blocks for a 32-bit RISC-V integer processor. Seven testbenches pass individually in Icarus Verilog 13.0. The blocks still need to be connected before the CPU can fetch and execute a program.
 
