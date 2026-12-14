@@ -9,7 +9,8 @@ localparam logic [2:0]
     IMM_S = 3'd1,
     IMM_B = 3'd2,
     IMM_U = 3'd3,
-    IMM_J = 3'd4;
+    IMM_J = 3'd4,
+    IMM_R = 3'd5;
 
     always_comb begin
         case (immediate_type)
