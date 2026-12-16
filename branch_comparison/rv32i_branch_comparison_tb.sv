@@ -45,8 +45,19 @@ module rv32i_branch_comparison_tb;
         check(3'b110, 32'd7, 32'd7, 1'b0);
         check(3'b111, 32'd7, 32'd7, 1'b1);
 
-        // Reserved funct3 values must never take a branch.
+        // Same-sign operands also require comparing the lower 31 bits.
+        check(3'b100, -32'd2, -32'd1, 1'b1);
+        check(3'b101, -32'd1, -32'd2, 1'b1);
+        check(3'b110, 32'd1, 32'd2, 1'b1);
+        check(3'b111, 32'd1, 32'd2, 1'b0);
+        check(3'b100, 32'd2, 32'd1, 1'b0);
+        check(3'b101, 32'd1, 32'd2, 1'b0);
+        check(3'b110, -32'd1, -32'd2, 1'b0);
+        check(3'b111, -32'd1, -32'd2, 1'b1);
+
+        // Drive a true condition before each reserved code to catch stale outputs.
         check(3'b010, 32'd0, 32'd0, 1'b0);
+        check(3'b001, 32'd0, 32'd1, 1'b1);
         check(3'b011, 32'd0, 32'd1, 1'b0);
         $display("ALL BRANCH COMPARISON TESTS PASSED");
         $finish;
