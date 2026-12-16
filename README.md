@@ -1,4 +1,4 @@
-# CPU SICV · RV32I processor
+# RISC_V · RV32I processor
 
 A 32-bit single-cycle RISC-V CPU written in SystemVerilog. The processor now fetches, decodes and executes register and immediate arithmetic instructions, writes results back to its registers, and advances the program counter.
 
