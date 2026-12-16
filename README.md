@@ -60,7 +60,8 @@ Register `x0` is always zero. Initialize other registers before reading from the
 | [Control Unit](Control%20Unit/rv32i_control_unit.sv) | Decodes the 19 supported arithmetic instructions and selects ALU operations, immediates and register writes. |
 | [Register file](register_file/rv32i_register_file.sv) | 32 registers with two read ports and one clocked write port; `x0` always reads as zero. |
 | [Immediate generator](immediate/rv32i_immediate_generator.sv) | Builds I-, S-, B-, U- and J-format immediates. The repository also includes standalone I- and B-format modules. |
-| [CPU datapath](rv32i_cpu.sv) | Connects every component, selects the ALU's second operand and writes results back to the register file. |
+| [Branch comparison](branch_comparison/rv32i_branch_comparison.sv) | Tests `BEQ`, `BNE`, `BLT`, `BGE`, `BLTU` and `BGEU` as a standalone unit. |
+| [CPU datapath](rv32i_cpu.sv) | Connects the arithmetic datapath, selects the ALU's second operand and writes results back to the register file. |
 
 Unsupported instructions halt the current demonstration CPU at their address. Loads, stores, branches, jumps and upper-immediate instructions cannot be executed yet, even though some of their building blocks are already present.
 
@@ -85,9 +86,15 @@ The full CPU test verifies instruction fetch, `ADDI`, `ADD`, register writeback 
 
 ### Component tests
 
-For example, test the control unit's 25 decode cases:
+Run the branch comparison, instruction memory and control unit tests from the repository root.
 
 ```sh
+iverilog -g2012 -o branch_comparison_sim branch_comparison/*.sv
+vvp branch_comparison_sim
+
+iverilog -g2012 -o instruction_memory_sim instruction_memory/*.sv
+vvp instruction_memory_sim
+
 iverilog -g2012 -o control_unit_sim \
   'Control Unit/rv32i_control_unit.sv' \
   'Control Unit/rv32i_control_unit_tb.sv'
