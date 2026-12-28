@@ -17,10 +17,7 @@ localparam logic [2:0]
             3'd0: immediate = {{20{instruction[31]}}, instruction[31:20]};
             // S-type: join both immediate fields and sign-extend to 32 bits.
             3'd1: immediate = {{20{instruction[31]}}, instruction[31:25], instruction[11:7]};
-            // REVIEW ERROR (B): The sign comes from bit 31, not bit 30.
-            // Other immediate fields and the final zero bit are missing.
-            // This concatenation is only 31 bits; assignment pads the top with 0.
-            3'd2: immediate = {{29{instruction[31]}}, instruction[31], instruction[7], instruction[30:25], instruction[11:8], 1'b0};
+            3'd2: immediate = {{19{instruction[31]}}, instruction[31], instruction[7], instruction[30:25], instruction[11:8], 1'b0};
             // REVIEW ERROR (U): Keep the full 20-bit upper immediate field
             // and place 12 zeros at the bottom. This expression is only 23 bits,
             // so assignment pads the top with zeros instead of preserving the sign.

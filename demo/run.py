@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enter RV32I arithmetic instructions and execute them on our SystemVerilog CPU."""
+"""Run RV32I arithmetic and branch instructions on our SystemVerilog CPU."""
 
 import re
 import subprocess
@@ -16,6 +16,7 @@ R_OPS = {
 }
 I_OPS = {"addi": 0, "slti": 2, "sltiu": 3, "xori": 4, "ori": 6, "andi": 7}
 SHIFTS = {"slli": (1, 0), "srli": (5, 0), "srai": (5, 0x20)}
+BRANCHES = {"beq": 0, "bne": 1, "blt": 4, "bge": 5, "bltu": 6, "bgeu": 7}
 
 
 def register(value):
@@ -32,8 +33,22 @@ def encode(line):
     parts = re.split(r"[\s,]+", line)
     if len(parts) != 4:
         raise ValueError(f"Expected an instruction like addi x1, x0, 5: {line!r}")
-    op, rd_text, rs1_text, operand = parts
-    rd, rs1 = register(rd_text), register(rs1_text)
+    op, first, second, operand = parts
+    if op in BRANCHES:
+        rs1, rs2 = register(first), register(second)
+        offset = int(operand, 0)
+        if not -4096 <= offset <= 4094 or offset % 2:
+            raise ValueError("Branch offset must be an even byte count from -4096 to 4094")
+        return (
+            ((offset >> 12) & 1) << 31
+            | ((offset >> 5) & 0x3F) << 25
+            | (rs2 << 20) | (rs1 << 15) | (BRANCHES[op] << 12)
+            | ((offset >> 1) & 0xF) << 8
+            | ((offset >> 11) & 1) << 7
+            | 0x63
+        )
+
+    rd, rs1 = register(first), register(second)
     common = (rs1 << 15) | (rd << 7)
 
     if op in R_OPS:
@@ -81,7 +96,8 @@ def main():
     sources = [
         "PC/rv32i_pc.sv", "instruction_fields/rv32i_instruction_fields.sv",
         "Control Unit/rv32i_control_unit.sv", "immediate/rv32i_immediate_generator.sv",
-        "register_file/rv32i_register_file.sv", "ALU/rv32i_alu.sv", "rv32i_cpu.sv",
+        "register_file/rv32i_register_file.sv", "ALU/rv32i_alu.sv",
+        "branch_comparison/rv32i_branch_comparison.sv", "rv32i_cpu.sv",
         "demo/rv32i_demo_tb.sv",
     ]
     with tempfile.TemporaryDirectory() as directory:

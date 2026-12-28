@@ -11,10 +11,11 @@ module rv32i_control_unit_tb ();
     logic [3:0] alu_operation;
     logic [2:0] immediate_type;
     logic       instruction_valid;
+    logic       branch_enable;
 
     rv32i_control_unit dut (opcode, funct3, funct7, reg_write,
                             alu_src_imm, alu_operation, immediate_type,
-                            instruction_valid);
+                            instruction_valid, branch_enable);
 
     initial begin
         // ADDI
@@ -225,6 +226,22 @@ module rv32i_control_unit_tb ();
         if (reg_write !== 1'b0 || instruction_valid !== 1'b0)
             $fatal(1, "Unsupported R-type opcode failed");
         $display("Unsupported R-type opcode passed");
+
+        opcode = 7'b1100011;
+        funct7 = 7'b1111111;
+        for (int encoding = 0; encoding < 8; encoding++) begin
+            funct3 = encoding[2:0];
+            #1;
+            if (reg_write !== 1'b0 || immediate_type !== 3'd2 ||
+                branch_enable !== (encoding != 2 && encoding != 3) ||
+                instruction_valid !== branch_enable)
+                $fatal(1, "Branch decode failed for funct3=%b", funct3);
+        end
+
+        opcode = 7'b0010011;
+        #1;
+        if (branch_enable !== 1'b0 || instruction_valid !== 1'b1)
+            $fatal(1, "Branch enable did not clear after a branch");
 
         $display("All tests passed");
         $finish;

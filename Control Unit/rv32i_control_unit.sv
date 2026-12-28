@@ -7,7 +7,8 @@ module rv32i_control_unit (
     output logic       alu_src_imm,
     output logic [3:0] alu_operation,
     output logic [2:0] immediate_type,
-    output logic       instruction_valid
+    output logic       instruction_valid,
+    output logic       branch_enable
 );
     localparam logic [2:0]
     ADD =  3'b000,
@@ -42,6 +43,7 @@ module rv32i_control_unit (
         alu_operation = 4'd0;
         immediate_type = 3'd5;
         instruction_valid = 1'b0;
+        branch_enable = 1'b0;
 
         case(opcode)
             OP_R: begin
@@ -165,7 +167,19 @@ module rv32i_control_unit (
             end
             OP_LOAD: immediate_type = 3'd0;
             OP_STORE: immediate_type = 3'd1;
-            OP_BRANCH: immediate_type = 3'd2;
+            OP_BRANCH: begin
+                immediate_type = 3'd2;
+                case (funct3)
+                    3'd0, 3'd1, 3'd4, 3'd5, 3'd6, 3'd7: begin
+                        branch_enable = 1'b1;
+                        instruction_valid = 1'b1;
+                    end
+                    default: begin
+                        branch_enable = 1'b0;
+                        instruction_valid = 1'b0;
+                    end
+                endcase
+            end
             OP_LUI: immediate_type = 3'd3;
             OP_AUIPC: immediate_type = 3'd3;
             OP_JAL: immediate_type = 3'd4;

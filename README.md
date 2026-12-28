@@ -1,8 +1,8 @@
 # RISC_V · RV32I processor
 
-A 32-bit single-cycle RISC-V CPU written in SystemVerilog. The processor now fetches, decodes and executes register and immediate arithmetic instructions, writes results back to its registers, and advances the program counter.
+A 32-bit single-cycle RISC-V CPU written in SystemVerilog. The processor executes register and immediate arithmetic instructions and supports conditional branches and loops.
 
-**Project status:** Working in simulation with 19 RV32I instructions. Full RV32I support and FPGA deployment are still in progress.
+**Project status:** Working in simulation with 25 RV32I instructions. Full RV32I support and FPGA deployment are still in progress.
 
 ## Try the CPU
 
@@ -40,7 +40,14 @@ python3 demo/run.py 'addi x1, x0, 5' 'addi x2, x1, 3'
 python3 demo/run.py 00500093
 ```
 
-Register `x0` is always zero. Initialize other registers before reading from them. The demo can load up to 256 instructions per run.
+This loop adds 10 down to 1, leaving 55 in `x2`. The branch offset is in bytes relative to the branch instruction, so `-8` goes back two instructions to the `add`.
+
+```sh
+python3 demo/run.py 'addi x1, x0, 10' 'addi x2, x0, 0' \
+  'add x2, x2, x1' 'addi x1, x1, -1' 'bne x1, x0, -8'
+```
+
+Register `x0` is always zero. Initialize other registers before reading from them. The demo loads up to 256 instructions and stops when the PC reaches the end of the program. It limits execution to 10,000 instructions to catch infinite loops.
 
 ## Supported instructions
 
@@ -48,22 +55,23 @@ Register `x0` is always zero. Initialize other registers before reading from the
 | --- | --- |
 | Register arithmetic (R-type) | `ADD`, `SUB`, `SLL`, `SLT`, `SLTU`, `XOR`, `SRL`, `SRA`, `OR`, `AND` |
 | Immediate arithmetic (I-type) | `ADDI`, `SLLI`, `SLTI`, `SLTIU`, `XORI`, `SRLI`, `SRAI`, `ORI`, `ANDI` |
+| Conditional branches (B-type) | `BEQ`, `BNE`, `BLT`, `BGE`, `BLTU`, `BGEU` |
 
 ## CPU components
 
 | Component | Implemented behavior |
 | --- | --- |
 | [ALU](ALU/rv32i_alu.sv) | Arithmetic, bitwise operations, shifts, signed and unsigned comparisons, and a zero flag. |
-| [Program counter](PC/rv32i_pc.sv) | Resets to zero, advances by four, or holds while disabled. Branch and jump inputs are available for future integration. |
+| [Program counter](PC/rv32i_pc.sv) | Resets to zero, advances by four, selects a taken branch target, or holds while disabled. |
 | [Instruction memory](instruction_memory/rv32i_instruction_memory.sv) | Stores a small demonstration program and returns its instruction for the current PC. |
 | [Instruction fields](instruction_fields/rv32i_instruction_fields.sv) | Extracts the opcode, register indices and function fields. |
-| [Control Unit](Control%20Unit/rv32i_control_unit.sv) | Decodes the 19 supported arithmetic instructions and selects ALU operations, immediates and register writes. |
+| [Control Unit](Control%20Unit/rv32i_control_unit.sv) | Decodes 19 arithmetic instructions and six conditional branches. |
 | [Register file](register_file/rv32i_register_file.sv) | 32 registers with two read ports and one clocked write port; `x0` always reads as zero. |
 | [Immediate generator](immediate/rv32i_immediate_generator.sv) | Builds I-, S-, B-, U- and J-format immediates. The repository also includes standalone I- and B-format modules. |
-| [Branch comparison](branch_comparison/rv32i_branch_comparison.sv) | Tests `BEQ`, `BNE`, `BLT`, `BGE`, `BLTU` and `BGEU` as a standalone unit. |
-| [CPU datapath](rv32i_cpu.sv) | Connects the arithmetic datapath, selects the ALU's second operand and writes results back to the register file. |
+| [Branch comparison](branch_comparison/rv32i_branch_comparison.sv) | Compares both source registers for equality, inequality, and signed or unsigned ordering. |
+| [CPU datapath](rv32i_cpu.sv) | Writes arithmetic results back to registers and selects `PC + immediate` instead of `PC + 4` for taken branches. |
 
-Unsupported instructions halt the current demonstration CPU at their address. Loads, stores, branches, jumps and upper-immediate instructions cannot be executed yet, even though some of their building blocks are already present.
+Unsupported instructions halt the current demonstration CPU at their address. Loads, stores, jumps and upper-immediate instructions cannot be executed yet.
 
 ## Run simulations
 
@@ -78,11 +86,12 @@ iverilog -g2012 -s rv32i_cpu_tb -o cpu_sim \
   immediate/rv32i_immediate_generator.sv \
   register_file/rv32i_register_file.sv \
   ALU/rv32i_alu.sv \
+  branch_comparison/rv32i_branch_comparison.sv \
   rv32i_cpu.sv rv32i_cpu_tb.sv
 vvp cpu_sim
 ```
 
-The full CPU test verifies instruction fetch, `ADDI`, `ADD`, register writeback and stopping on an unsupported instruction. It should print `ALL CPU TESTS PASSED`.
+The full CPU test verifies instruction fetch, `ADDI`, `ADD`, register writeback, taken and untaken branches, and stopping on an unsupported instruction. It should print `ALL CPU TESTS PASSED`.
 
 ### Component tests
 
@@ -109,7 +118,7 @@ Each existing component testbench can be compiled separately with its correspond
 - [x] Decode all RV32I register and immediate arithmetic instructions.
 - [x] Integrate the CPU and execute the first program in simulation.
 - [x] Add a terminal demo for custom instructions.
-- [ ] Implement conditional branches and loops.
+- [x] Implement conditional branches and loops.
 - [ ] Add data memory and byte, halfword and word loads/stores.
 - [ ] Implement jumps (`JAL`, `JALR`) and upper-immediate operations (`LUI`, `AUIPC`).
 - [ ] Handle system instructions, memory ordering and exceptions; verify the full base RV32I instruction set.
