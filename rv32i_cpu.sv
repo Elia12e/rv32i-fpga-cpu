@@ -17,13 +17,20 @@ module rv32i_cpu (
     logic [31:0] pc_plus_4;
     logic [31:0] read_data_1, read_data_2;
     logic [31:0] immediate, operand_b;
+    logic branch_enable, branch_condition, branch_taken;
+    logic [31:0] branch_target;
+    logic [1:0] next_pc_select;
+
+    assign branch_taken = branch_enable && branch_condition;
+    assign branch_target = pc + immediate;
+    assign next_pc_select = branch_taken ? 2'b01 : 2'b00;
 
     rv32i_pc pc_unit (
         .clk(clk),
         .reset(reset),
         .enable(instruction_valid),
-        .next_pc_select(2'b00),
-        .branch_target(32'd0),
+        .next_pc_select(next_pc_select),
+        .branch_target(branch_target),
         .jump_target(32'd0),
         .pc(pc),
         .pc_plus_4(pc_plus_4)
@@ -52,7 +59,8 @@ module rv32i_cpu (
         .alu_src_imm(alu_src_imm),
         .alu_operation(alu_operation),
         .immediate_type(immediate_type),
-        .instruction_valid(instruction_valid)
+        .instruction_valid(instruction_valid),
+        .branch_enable(branch_enable)
     );
 
     rv32i_immediate_generator imm (
@@ -70,6 +78,13 @@ module rv32i_cpu (
         .write_enable(reg_write && instruction_valid && !reset),
         .write_address(rd),
         .write_data(alu_result)
+    );
+
+    rv32i_branch_comparison branch_comparator (
+        .rs1_data(read_data_1),
+        .rs2_data(read_data_2),
+        .funct3(funct3),
+        .branch_condition(branch_condition)
     );
 
     assign operand_b = alu_src_imm ? immediate : read_data_2;

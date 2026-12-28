@@ -31,6 +31,8 @@ module rv32i_demo_tb;
     logic instruction_valid;
 
     integer length;
+    integer steps = 0;
+    logic was_branch;
     logic [4:0] rd;
     logic [31:0] current_pc, written_value;
 
@@ -47,19 +49,26 @@ module rv32i_demo_tb;
         reset = 0;
         #1;
 
-        repeat (length) begin
+        while (pc !== length * 4) begin
+            if (steps >= 10000)
+                $fatal(1, "Demo exceeded 10000 instructions at PC %0d", pc);
+            steps = steps + 1;
             if (instruction_valid !== 1'b1)
                 $fatal(1, "Unsupported instruction %08h at PC %0d", instruction, pc);
 
             current_pc = pc;
+            was_branch = dut.branch_enable;
             rd = instruction[11:7];
             @(posedge clk);
             #1;
 
-            // Read the value actually written by the CPU, not a software calculation.
-            written_value = (rd == 0) ? 32'd0 : dut.regfile.registers[rd];
-            $display("  PC=%-3d  x%0d = %0d (0x%08h)", current_pc, rd,
-                     $signed(written_value), written_value);
+            if (was_branch) begin
+                $display("  PC=%-3d  branch -> PC=%0d", current_pc, pc);
+            end else begin
+                written_value = (rd == 0) ? 32'd0 : dut.regfile.registers[rd];
+                $display("  PC=%-3d  x%0d = %0d (0x%08h)", current_pc, rd,
+                         $signed(written_value), written_value);
+            end
         end
 
         $display("Program finished.");

@@ -75,6 +75,24 @@ module rv32i_cpu_tb;
             $fatal(1, "CPU did not stop on the unsupported instruction");
         $display("CPU stopped at the end of the program");
 
+        force dut.instruction = 32'h0020_8463;
+        @(posedge clk);
+        #1;
+        if (pc !== 32'd20)
+            $fatal(1, "BEQ x1, x2, +8 should fall through");
+
+        force dut.instruction = 32'hFE20_9CE3;
+        @(posedge clk);
+        #1;
+        release dut.instruction;
+        if (pc !== 32'd12)
+            $fatal(1, "BNE x1, x2, -8 should branch backward");
+
+        @(posedge clk);
+        #1;
+        if (pc !== 32'd16 || dut.regfile.registers[4] !== 32'd13)
+            $fatal(1, "Execution did not resume at the branch target");
+
         $display("ALL CPU TESTS PASSED");
         $finish;
     end
